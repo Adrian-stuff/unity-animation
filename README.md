@@ -1,8 +1,10 @@
 # Tower Attack — Unity 2D Animation
 
-A knight walks up to a tower, lands a three-hit sword combo, and smashes it into rubble before celebrating.
+A knight apprentice walks up to a tower, lands a tentative three-hit sword combo, and watches it fade out in an explosion before celebrating.
 
-**Video:** [TowerAttack_Animation.mp4](TowerAttack_Animation.mp4) (1080p, 30 fps, 14 s)
+**Videos:**
+- [TowerAttack_Animation.mp4](TowerAttack_Animation.mp4) (1080p, 60 fps, 14 s — clean explosion)
+- [TowerAttack_Animation_GreenScreen.mp4](TowerAttack_Animation_GreenScreen.mp4) (1080p, 60 fps, 14 s — unkeyed green-screen meme version)
 
 ## Open it
 1. Unity Hub → **Add project from disk** → choose the `TowerAttack` folder (Unity **6000.6.12f1**).
@@ -12,7 +14,7 @@ A knight walks up to a tower, lands a three-hit sword combo, and smashes it into
 - **Cut-out rig** – `warrior.png` is a parts sheet, sliced into 14 sprites (head, torso, arms, hands, legs, boots) with pivots at each joint and parented into a skeleton. The sword from `sword.png` sits in the front hand.
 - **Keyframed clips** – `Assets/Animations/`: `Warrior_Idle`, `Warrior_Walk`, `Warrior_Attack`, `Warrior_Victory`, wired together in `Warrior.controller` (Idle → Walk → Attack → Victory).
 - **Animation Events** – the Attack clip fires `OnSwordHit` at each impact and toggles the sword trail.
-- **Destruction** – `DestructibleTower.cs`: the tower is pre-fractured into 14 pieces; hits shake, flash and spray sparks/rock chips, the 2nd hit knocks the roof off, and the final hit releases every piece to 2D physics with a dust cloud. `CameraShake.cs` adds screen shake.
+- **Destruction** – `DestructibleTower.cs`: hits wobble, flash, and spark gently; on the final hit the tower fades out underneath the explosion video (`Explosion.mp4`, with a `keepGreenScreen` toggle and `ChromaKeyGreen.shader`). `CameraShake.cs` adds screen shake.
 - **Scene builder** – `Assets/Editor/TowerAttackBuilder.cs` (menu **Tools → Tower Attack → Rebuild Scene**) regenerates the scene, clips and controller from code.
 
 ## Assets

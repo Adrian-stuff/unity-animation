@@ -13,10 +13,11 @@ public class WarriorController : MonoBehaviour
 {
     public DestructibleTower tower;
     public TrailRenderer swordTrail;
-    public float walkSpeed = 2.2f;
-    public float stopX = 1.8f;
-    public float startDelay = 0.6f;
-    public float victoryDelay = 1.8f;
+    public float walkSpeed = 2.4f;
+    public float stopX = 1.45f;
+    public float startDelay = 0.65f;
+    public float pauseBeforeAttack = 0.50f;
+    public float victoryDelay = 2.0f;
 
     static readonly int WalkingId = Animator.StringToHash("Walking");
     static readonly int AttackId = Animator.StringToHash("Attack");
@@ -43,7 +44,7 @@ public class WarriorController : MonoBehaviour
         }
 
         animator.SetBool(WalkingId, false);
-        yield return new WaitForSeconds(0.35f);
+        yield return new WaitForSeconds(pauseBeforeAttack);
         animator.SetTrigger(AttackId);
     }
 
@@ -52,7 +53,10 @@ public class WarriorController : MonoBehaviour
     public void OnSwordHit(int strength)
     {
         if (!tower) return;
-        tower.TakeHit(strength);
+        Vector3 impactPos = tower.hitPoint ? tower.hitPoint.position : tower.transform.position;
+        if (swordTrail)
+            impactPos = Vector3.Lerp(swordTrail.transform.position, impactPos, 0.35f);
+        tower.TakeHit(strength, impactPos);
         if (tower.IsDestroyed) StartCoroutine(Celebrate());
     }
 

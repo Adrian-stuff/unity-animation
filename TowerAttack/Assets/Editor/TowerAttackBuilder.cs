@@ -5,6 +5,7 @@ using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Video;
 
 /// <summary>
 /// Builds the whole "Warrior destroys the tower" scene from the art in Assets/Art:
@@ -44,6 +45,8 @@ public static class TowerAttackBuilder
     [MenuItem("Tools/Tower Attack/Rebuild Scene")]
     public static void Build()
     {
+        AssetDatabase.ImportAsset($"{Art}/FX/ChromaKeyGreen.shader");
+        AssetDatabase.ImportAsset($"{Art}/FX/Explosion.mp4");
         ConfigureSprites();
         var clips = BuildClips();
         var controller = BuildController(clips);
@@ -76,6 +79,10 @@ public static class TowerAttackBuilder
         ImportSprite($"{Art}/FX/Soft.png", 100f, new Vector2(0.5f, 0.5f));
         ImportSprite($"{Art}/FX/Chip.png", 100f, new Vector2(0.5f, 0.5f));
         ImportSprite($"{Art}/FX/Shadow.png", 100f, new Vector2(0.5f, 0.5f));
+        ImportSprite($"{Art}/FX/HitStar.png", 256f, new Vector2(0.5f, 0.5f));
+        ImportSprite($"{Art}/FX/ImpactRing.png", 256f, new Vector2(0.5f, 0.5f));
+        ImportSprite($"{Art}/FX/SlashArc.png", 256f, new Vector2(0.5f, 0.5f));
+        ImportSprite($"{Art}/FX/Spark.png", 128f, new Vector2(0.5f, 0.5f));
     }
 
     static void ImportSprite(string path, float ppu, Vector2 pivot)
@@ -135,62 +142,54 @@ public static class TowerAttackBuilder
         Directory.CreateDirectory(AnimDir);
         var clips = new Dictionary<string, AnimationClip>();
 
-        // Idle: slow breathing.
+        // Idle: stiff linear bob.
         clips["Idle"] = MakeClip("Warrior_Idle", true, new[]
         {
             (0.0f, Ready),
-            (0.8f, Ready.With("by", 1.27f, Torso, -6f, Head, 0f, AFU, 24f, ABU, -6f, LFS, -14f, LBS, -10f)),
+            (0.8f, Ready.With("by", 1.28f, Torso, -5f, Head, 0f, AFU, 22f)),
             (1.6f, Ready),
         });
 
-        // Walk: 0.8 s cycle, legs in opposite phase, arms counter-swing.
-        var walk = Ready.With(Torso, -7f, Head, 3f, AFF, 30f);
+        // Walk: stiff scissor-leg march, flat body, robotic arms.
         clips["Walk"] = MakeClip("Warrior_Walk", true, new[]
         {
-            (0.0f, walk.With("by", 1.22f, LFT, 28f, LFS, -6f, LFB, 10f, LBT, -24f, LBS, -14f, LBB, -12f, AFU, 10f, ABU, 22f)),
-            (0.2f, walk.With("by", 1.30f, LFT, 6f, LFS, -4f, LFB, 0f, LBT, 4f, LBS, -55f, LBB, 5f, AFU, 18f, ABU, 0f, Head, 1f)),
-            (0.4f, walk.With("by", 1.22f, LFT, -24f, LFS, -14f, LFB, -12f, LBT, 28f, LBS, -6f, LBB, 10f, AFU, 26f, ABU, -22f)),
-            (0.6f, walk.With("by", 1.30f, LFT, 4f, LFS, -55f, LFB, 5f, LBT, 6f, LBS, -4f, LBB, 0f, AFU, 18f, ABU, 0f, Head, 1f)),
-            (0.8f, walk.With("by", 1.22f, LFT, 28f, LFS, -6f, LFB, 10f, LBT, -24f, LBS, -14f, LBB, -12f, AFU, 10f, ABU, 22f)),
+            (0.00f, Ready.With("by", 1.28f, LFT, 22f, LFS, -4f, LBT, -20f, LBS, -4f, AFU, 12f, ABU, 12f)),
+            (0.42f, Ready.With("by", 1.28f, LFT, -20f, LFS, -4f, LBT, 22f, LBS, -4f, AFU, 26f, ABU, -12f)),
+            (0.84f, Ready.With("by", 1.28f, LFT, 22f, LFS, -4f, LBT, -20f, LBS, -4f, AFU, 12f, ABU, 12f)),
         });
 
-        // Attack: three-hit combo. Blade angle = ArmFront + Forearm + Hand.
-        var crouch = Ready.With("by", 1.16f, LFT, 40f, LFS, -55f, LFB, 10f, LBT, -8f, LBS, -50f, LBB, 15f);
-        var tuck = Ready.With("by", 2.35f, LFT, 70f, LFS, -95f, LBT, 45f, LBS, -100f, LBB, 10f);
+        // Attack: stiff, robotic beginner swings with no anticipation or weight shift.
         clips["Attack"] = MakeClip("Warrior_Attack", false, new[]
         {
-            // 1) overhead chop
+            // 1) stiff overhead chop (legs frozen)
             (0.00f, Ready),
-            (0.35f, Ready.With("bx", -0.12f, Torso, 12f, Head, 6f, AFU, 200f, AFF, 25f, AFH, 15f, ABU, -35f, LFT, 5f, LBT, -18f)),
-            (0.50f, Ready.With("bx", 0.28f, "by", 1.24f, Torso, -16f, Head, -6f, AFU, 78f, AFF, -5f, AFH, -40f, ABU, 30f, LFT, 32f, LFS, -20f, LBT, -26f)),
-            (0.65f, Ready.With("bx", 0.32f, "by", 1.24f, Torso, -19f, Head, -6f, AFU, 45f, AFF, -20f, AFH, -55f, ABU, 35f, LFT, 32f, LFS, -20f, LBT, -26f)),
-            (0.95f, Ready.With("bx", 0.06f)),
-            // 2) rising slash
-            (1.20f, crouch.With("bx", 0.0f, Torso, -12f, AFU, -35f, AFF, -20f, AFH, -40f, ABU, 20f)),
-            (1.34f, Ready.With("bx", 0.32f, "by", 1.42f, Torso, 8f, Head, 10f, AFU, 150f, AFF, 15f, AFH, 15f, ABU, -30f, LFT, 20f, LBT, -20f, LBB, -15f)),
-            (1.65f, Ready.With("bx", 0.06f)),
-            // 3) jump smash
-            (1.95f, crouch.With(AFU, 0f, AFF, 20f, ABU, 20f, Torso, -10f)),
-            (2.30f, tuck.With("bx", 0.2f, Torso, 12f, Head, 8f, AFU, 215f, AFF, 30f, AFH, 10f, ABU, -50f)),
-            (2.55f, crouch.With("bx", 0.45f, "by", 1.18f, Torso, -25f, Head, -10f, AFU, 60f, AFF, -25f, AFH, -60f, ABU, 40f, LBT, -24f)),
-            (2.85f, crouch.With("bx", 0.45f, "by", 1.18f, Torso, -24f, Head, -6f, AFU, 55f, AFF, -25f, AFH, -60f, ABU, 40f, LBT, -24f)),
-            (3.30f, Ready),
+            (0.45f, Ready.With(AFU, 140f, AFF, 20f, AFH, 0f)),
+            (0.62f, Ready.With("bx", 0.08f, Torso, -6f, AFU, 45f, AFF, 10f, AFH, -15f)),
+            (1.05f, Ready),
+            // 2) stiff windshield-wiper slash
+            (1.35f, Ready.With(AFU, -15f, AFF, 10f, AFH, -20f)),
+            (1.58f, Ready.With("bx", 0.10f, Torso, 4f, AFU, 120f, AFF, 20f, AFH, 5f)),
+            (1.98f, Ready),
+            // 3) elevator hop + stiff chop
+            (2.35f, Ready.With(AFU, 155f, AFF, 20f, AFH, 0f)),
+            (2.52f, Ready.With("by", 1.56f, AFU, 160f, AFF, 20f)),
+            (2.70f, Ready.With("bx", 0.18f, "by", 1.30f, Torso, -10f, AFU, 40f, AFF, 5f, AFH, -20f)),
+            (3.15f, Ready),
+            (3.75f, Ready),
         }, new[]
         {
-            Event(0.40f, "OnTrail", 1), Event(0.50f, "OnSwordHit", 1), Event(0.70f, "OnTrail", 0),
-            Event(1.24f, "OnTrail", 1), Event(1.30f, "OnSwordHit", 1), Event(1.45f, "OnTrail", 0),
-            Event(2.38f, "OnTrail", 1), Event(2.55f, "OnSwordHit", 3), Event(2.75f, "OnTrail", 0),
+            Event(0.48f, "OnTrail", 1), Event(0.62f, "OnSwordHit", 1), Event(0.78f, "OnTrail", 0),
+            Event(1.42f, "OnTrail", 1), Event(1.56f, "OnSwordHit", 1), Event(1.74f, "OnTrail", 0),
+            Event(2.54f, "OnTrail", 1), Event(2.68f, "OnSwordHit", 2), Event(2.86f, "OnTrail", 0),
         });
 
-        // Victory: sword raised, little hops.
-        var cheer = Ready.With(Torso, 4f, Head, 12f, AFU, 165f, AFF, -35f, AFH, -40f, ABU, 130f, ABF, -10f);
+        // Victory: stiff elevator hop with arm stuck up.
+        var cheer = Ready.With(Torso, 0f, Head, 5f, AFU, 150f, AFF, 0f, AFH, 0f, ABU, 110f, ABF, 0f);
         clips["Victory"] = MakeClip("Warrior_Victory", true, new[]
         {
             (0.00f, cheer),
-            (0.12f, cheer.With("by", 1.20f, LFT, 25f, LFS, -40f, LBT, 5f, LBS, -40f)),
-            (0.32f, cheer.With("by", 1.65f, Torso, 8f, Head, 16f, AFU, 172f, LFT, 20f, LFS, -45f, LBT, -5f, LBS, -50f, LBB, -15f)),
-            (0.52f, cheer.With("by", 1.22f, LFT, 25f, LFS, -40f, LBT, 5f, LBS, -40f)),
-            (0.70f, cheer),
+            (0.30f, cheer.With("by", 1.50f)),
+            (0.60f, cheer),
             (1.20f, cheer),
         });
 
@@ -211,8 +210,8 @@ public static class TowerAttackBuilder
             foreach (var (t, p) in keys) c.AddKey(t, value(p));
             for (int i = 0; i < c.length; i++)
             {
-                AnimationUtility.SetKeyLeftTangentMode(c, i, AnimationUtility.TangentMode.ClampedAuto);
-                AnimationUtility.SetKeyRightTangentMode(c, i, AnimationUtility.TangentMode.ClampedAuto);
+                AnimationUtility.SetKeyLeftTangentMode(c, i, AnimationUtility.TangentMode.Linear);
+                AnimationUtility.SetKeyRightTangentMode(c, i, AnimationUtility.TangentMode.Linear);
             }
             AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, type, prop), c);
         }
@@ -303,10 +302,12 @@ public static class TowerAttackBuilder
 
         var softMat = Material("FX_Soft", $"{Art}/FX/Soft.png");
         var chipMat = Material("FX_Chip", $"{Art}/FX/Chip.png");
+        var sparkMat = Material("FX_Spark", $"{Art}/FX/Spark.png");
         var shadowSprite = LoadSprite($"{Art}/FX/Shadow.png");
 
-        var tower = BuildTower(shadowSprite, softMat, chipMat, shake);
-        BuildWarrior(controller, shadowSprite, softMat, tower);
+        var hitEffect = BuildHitEffect(sparkMat, chipMat);
+        var tower = BuildTower(shadowSprite, softMat, chipMat, shake, hitEffect);
+        hitEffect.warriorAnimator = BuildWarrior(controller, shadowSprite, softMat, tower);
 
         Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
         EditorSceneManager.SaveScene(scene, ScenePath);
@@ -314,7 +315,20 @@ public static class TowerAttackBuilder
         AssetDatabase.SaveAssets();
     }
 
-    static DestructibleTower BuildTower(Sprite shadowSprite, Material softMat, Material chipMat, CameraShake shake)
+    static HitEffect BuildHitEffect(Material sparkMat, Material chipMat)
+    {
+        var go = new GameObject("HitFX");
+        var fx = go.AddComponent<HitEffect>();
+        fx.starSprite = LoadSprite($"{Art}/FX/HitStar.png");
+        fx.ringSprite = LoadSprite($"{Art}/FX/ImpactRing.png");
+        fx.slashSprite = LoadSprite($"{Art}/FX/SlashArc.png");
+        fx.baseSortingOrder = 50;
+        fx.sparks = Sparks(go.transform, sparkMat, 55);
+        fx.chips = Chips(go.transform, chipMat, 50);
+        return fx;
+    }
+
+    static DestructibleTower BuildTower(Sprite shadowSprite, Material softMat, Material chipMat, CameraShake shake, HitEffect hitEffect)
     {
         var root = new GameObject("Tower");
         root.transform.position = new Vector3(4.3f, GroundY - 0.08f, 0);
@@ -337,6 +351,7 @@ public static class TowerAttackBuilder
             var rb = sr.gameObject.AddComponent<Rigidbody2D>();
             rb.gravityScale = 1.6f;
             rb.useAutoMass = true;
+            rb.interpolation = RigidbodyInterpolation2D.Interpolate;
             rb.simulated = false;
             sr.gameObject.AddComponent<PolygonCollider2D>();
             bodies.Add(rb);
@@ -352,13 +367,69 @@ public static class TowerAttackBuilder
         t.hitPoint = hit;
         t.shadow = shadow;
         t.cameraShake = shake;
-        t.sparks = Sparks(hit, softMat);
-        t.chips = Chips(hit, chipMat);
+        t.hitEffect = hitEffect;
+        t.sparks = hitEffect.sparks;
+        t.chips = Chips(hit, chipMat, 39);
         t.dust = Dust(root.transform, softMat);
+        t.fractureOnDestroy = false;
+        t.keepGreenScreen = false;
+        SetupExplosionVideo(root.transform, t);
         return t;
     }
 
-    static void BuildWarrior(AnimatorController controller, Sprite shadowSprite, Material softMat, DestructibleTower tower)
+    static void SetupExplosionVideo(Transform towerRoot, DestructibleTower tower)
+    {
+        var rtPath = $"{Art}/FX/ExplosionRT.renderTexture";
+        var rt = AssetDatabase.LoadAssetAtPath<RenderTexture>(rtPath);
+        if (!rt)
+        {
+            rt = new RenderTexture(1280, 720, 0, RenderTextureFormat.ARGB32);
+            AssetDatabase.CreateAsset(rt, rtPath);
+        }
+
+        var keyedMat = AssetDatabase.LoadAssetAtPath<Material>($"{Art}/FX/FX_ExplosionKeyed.mat");
+        if (!keyedMat)
+        {
+            keyedMat = new Material(Shader.Find("TowerAttack/ChromaKeyGreen"));
+            AssetDatabase.CreateAsset(keyedMat, $"{Art}/FX/FX_ExplosionKeyed.mat");
+        }
+        keyedMat.mainTexture = rt;
+        EditorUtility.SetDirty(keyedMat);
+
+        var rawMat = AssetDatabase.LoadAssetAtPath<Material>($"{Art}/FX/FX_ExplosionRaw.mat");
+        if (!rawMat)
+        {
+            rawMat = new Material(Shader.Find("Unlit/Texture"));
+            AssetDatabase.CreateAsset(rawMat, $"{Art}/FX/FX_ExplosionRaw.mat");
+        }
+        rawMat.mainTexture = rt;
+        EditorUtility.SetDirty(rawMat);
+
+        var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        quad.name = "ExplosionVideo";
+        Object.DestroyImmediate(quad.GetComponent<MeshCollider>());
+        quad.transform.position = towerRoot.position + new Vector3(-0.25f, 2.0f, 0f);
+        quad.transform.localScale = new Vector3(8.35f, 4.70f, 1f);
+
+        var mr = quad.GetComponent<MeshRenderer>();
+        mr.sharedMaterial = keyedMat;
+        mr.sortingOrder = 60;
+        mr.enabled = false;
+
+        var vp = quad.AddComponent<VideoPlayer>();
+        vp.playOnAwake = false;
+        vp.isLooping = false;
+        vp.renderMode = VideoRenderMode.RenderTexture;
+        vp.targetTexture = rt;
+        vp.clip = AssetDatabase.LoadAssetAtPath<VideoClip>($"{Art}/FX/Explosion.mp4");
+
+        tower.explosionVideo = vp;
+        tower.explosionRenderer = mr;
+        tower.explosionKeyedMat = keyedMat;
+        tower.explosionRawMat = rawMat;
+    }
+
+    static Animator BuildWarrior(AnimatorController controller, Sprite shadowSprite, Material softMat, DestructibleTower tower)
     {
         var root = new GameObject("Warrior");
         root.transform.position = new Vector3(-9.6f, GroundY, 0);
@@ -403,7 +474,11 @@ public static class TowerAttackBuilder
         wc.tower = tower;
         wc.swordTrail = trail;
         wc.stopX = 1.45f;
-        wc.walkSpeed = 2.8f;
+        wc.walkSpeed = 2.4f;
+        wc.startDelay = 0.65f;
+        wc.pauseBeforeAttack = 0.50f;
+        wc.victoryDelay = 2.0f;
+        return animator;
     }
 
     static TrailRenderer BuildTrail(Transform sword, Material mat)
@@ -450,30 +525,30 @@ public static class TowerAttackBuilder
         return g;
     }
 
-    static ParticleSystem Sparks(Transform parent, Material mat)
+    static ParticleSystem Sparks(Transform parent, Material mat, int sortingOrder = 40)
     {
-        var ps = NewPS("Sparks", parent, mat, 40);
+        var ps = NewPS("Sparks", parent, mat, sortingOrder);
         var m = ps.main;
-        m.startLifetime = new ParticleSystem.MinMaxCurve(0.15f, 0.4f);
-        m.startSpeed = new ParticleSystem.MinMaxCurve(4f, 9f);
-        m.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.18f);
-        m.startColor = new Color(1f, 0.9f, 0.5f);
-        m.gravityModifier = 1.2f;
-        var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 55; sh.radius = 0.1f;
-        sh.rotation = new Vector3(0, -90, 0); // cone faces -X, back toward the warrior
-        var col = ps.colorOverLifetime; col.enabled = true; col.color = Fade(new Color(1, 1, 0.8f), new Color(1, 0.5f, 0.1f));
+        m.startLifetime = new ParticleSystem.MinMaxCurve(0.20f, 0.42f);
+        m.startSpeed = new ParticleSystem.MinMaxCurve(6f, 13f);
+        m.startSize = new ParticleSystem.MinMaxCurve(0.15f, 0.28f);
+        m.startColor = Color.white;
+        m.gravityModifier = 1.1f;
+        var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 60; sh.radius = 0.08f;
+        sh.rotation = new Vector3(-25, -90, 0); // cone sprays upward & back toward the warrior
+        var col = ps.colorOverLifetime; col.enabled = true; col.color = Fade(Color.white, new Color(1, 0.62f, 0.12f));
         var r = ps.GetComponent<ParticleSystemRenderer>();
-        r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = 0.05f; r.lengthScale = 2f;
+        r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = 0.05f; r.lengthScale = 2.0f;
         return ps;
     }
 
-    static ParticleSystem Chips(Transform parent, Material mat)
+    static ParticleSystem Chips(Transform parent, Material mat, int sortingOrder = 39)
     {
-        var ps = NewPS("RockChips", parent, mat, 39);
+        var ps = NewPS("RockChips", parent, mat, sortingOrder);
         var m = ps.main;
         m.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.4f);
-        m.startSpeed = new ParticleSystem.MinMaxCurve(2f, 6f);
-        m.startSize = new ParticleSystem.MinMaxCurve(0.1f, 0.3f);
+        m.startSpeed = new ParticleSystem.MinMaxCurve(2.5f, 7f);
+        m.startSize = new ParticleSystem.MinMaxCurve(0.16f, 0.34f);
         m.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
         m.gravityModifier = 2.2f;
         var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 70; sh.radius = 0.3f;
