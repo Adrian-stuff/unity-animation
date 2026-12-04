@@ -1,11 +1,6 @@
 using System.Collections;
 using UnityEngine;
 
-/// <summary>
-/// Spawns a layered 2D impact burst (starburst flash, shockwave ring, slash arc,
-/// sparks and rock chips) at the sword contact point on every hit.
-/// Placed outside the tower's SortingGroup so effects render above both tower and warrior.
-/// </summary>
 public class HitEffect : MonoBehaviour
 {
     [Header("Sprites")]
