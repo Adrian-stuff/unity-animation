@@ -1,0 +1,28 @@
+# Unity generated
+TowerAttack/[Ll]ibrary/
+TowerAttack/[Tt]emp/
+TowerAttack/[Oo]bj/
+TowerAttack/[Bb]uild/
+TowerAttack/[Bb]uilds/
+TowerAttack/[Ll]ogs/
+TowerAttack/[Uu]ser[Ss]ettings/
+TowerAttack/MemoryCaptures/
+
+# IDE / project files Unity regenerates
+TowerAttack/.vscode/
+TowerAttack/.vs/
+TowerAttack/.idea/
+*.csproj
+*.sln
+*.slnx
+*.user
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# OS
+.DS_Store
