@@ -3,15 +3,11 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Video;
 
-/// <summary>
-/// A tower made of pre-fractured sprite pieces. Hits shake and flash it;
-/// when destroyed it fades out underneath the explosion video overlay.
-/// </summary>
 public class DestructibleTower : MonoBehaviour
 {
-    public Transform visual;              // parent of all pieces, wobbled on hits
+    public Transform visual;
     public Rigidbody2D[] pieces;
-    public Transform hitPoint;            // where the sword connects
+    public Transform hitPoint;
     public SpriteRenderer shadow;
     public int hitsToDestroy = 3;
     public bool fractureOnDestroy = false;
@@ -142,7 +138,6 @@ public class DestructibleTower : MonoBehaviour
         }
     }
 
-    // Drop the highest pieces early so the second hit visibly damages the tower.
     void KnockLoose(int count)
     {
         Array.Sort(pieces, (a, b) => b.position.y.CompareTo(a.position.y));
@@ -152,7 +147,7 @@ public class DestructibleTower : MonoBehaviour
 
     static void Release(Rigidbody2D rb, Vector2 velocity)
     {
-        rb.transform.SetParent(rb.transform.parent.parent, true); // leave the wobbling visual
+        rb.transform.SetParent(rb.transform.parent.parent, true);
         rb.simulated = true;
         rb.bodyType = RigidbodyType2D.Dynamic;
         rb.interpolation = RigidbodyInterpolation2D.Interpolate;

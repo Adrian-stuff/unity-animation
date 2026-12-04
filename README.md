@@ -5,6 +5,7 @@ A knight apprentice walks up to a tower, lands a tentative three-hit sword combo
 **Videos:**
 - [TowerAttack_Animation.mp4](TowerAttack_Animation.mp4) (1080p, 60 fps, 14 s — clean explosion)
 - [TowerAttack_Animation_GreenScreen.mp4](TowerAttack_Animation_GreenScreen.mp4) (1080p, 60 fps, 14 s — unkeyed green-screen meme version)
+- [TowerAttack_Animation_Simple.mp4](TowerAttack_Animation_Simple.mp4) (1080p, 60 fps, 14 s — simplified animation)
 
 ## Open it
 1. Unity Hub → **Add project from disk** → choose the `TowerAttack` folder (Unity **6000.6.12f1**).

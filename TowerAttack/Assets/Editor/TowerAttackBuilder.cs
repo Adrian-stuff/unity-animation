@@ -7,12 +7,6 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Video;
 
-/// <summary>
-/// Builds the whole "Warrior destroys the tower" scene from the art in Assets/Art:
-/// sprite import settings, the cut-out warrior rig, keyframed AnimationClips,
-/// the Animator Controller, the fractured tower, particles and the camera.
-/// Menu: Tools > Tower Attack > Rebuild Scene.
-/// </summary>
 public static class TowerAttackBuilder
 {
     const string Art = "Assets/Art";
@@ -24,7 +18,6 @@ public static class TowerAttackBuilder
     const float TowerPPU = 280f;
     const float GroundY = -2.45f;
 
-    // Rig paths, relative to the Warrior root (the Animator).
     const string Body = "Body";
     const string Torso = Body + "/Torso";
     const string Head = Torso + "/Head";
@@ -42,6 +35,13 @@ public static class TowerAttackBuilder
     const string LBB = LBS + "/Boot";
     static readonly string[] RotChannels = { Torso, Head, AFU, AFF, AFH, ABU, ABF, ABH, LFT, LFS, LFB, LBT, LBS, LBB };
 
+    [MenuItem("Tools/Tower Attack/Rebuild Animations")]
+    public static void BuildAnimations()
+    {
+        BuildClips();
+        AssetDatabase.SaveAssets();
+    }
+
     [MenuItem("Tools/Tower Attack/Rebuild Scene")]
     public static void Build()
     {
@@ -53,8 +53,6 @@ public static class TowerAttackBuilder
         BuildScene(controller);
         Debug.Log("[TowerAttack] Scene built at " + ScenePath);
     }
-
-    // ------------------------------------------------------------------ sprites
 
     static readonly Dictionary<string, Vector2> WarriorPivots = new()
     {
@@ -113,8 +111,6 @@ public static class TowerAttackBuilder
     static PieceSet LoadPieces() =>
         JsonUtility.FromJson<PieceSet>(File.ReadAllText($"{Art}/Tower/Pieces/pieces.json"));
 
-    // ------------------------------------------------------------------ animation
-
     class Pose : Dictionary<string, float>
     {
         public Pose With(params object[] kv)
@@ -126,7 +122,6 @@ public static class TowerAttackBuilder
         }
     }
 
-    // Ready stance: angles in degrees (positive = counter-clockwise; the warrior faces +X).
     static readonly Pose Ready = new Pose
     {
         ["bx"] = 0f, ["by"] = 1.30f,
@@ -142,55 +137,48 @@ public static class TowerAttackBuilder
         Directory.CreateDirectory(AnimDir);
         var clips = new Dictionary<string, AnimationClip>();
 
-        // Idle: stiff linear bob.
         clips["Idle"] = MakeClip("Warrior_Idle", true, new[]
         {
             (0.0f, Ready),
-            (0.8f, Ready.With("by", 1.28f, Torso, -5f, Head, 0f, AFU, 22f)),
-            (1.6f, Ready),
+            (1.0f, Ready.With("by", 1.28f)),
+            (2.0f, Ready),
         });
 
-        // Walk: stiff scissor-leg march, flat body, robotic arms.
         clips["Walk"] = MakeClip("Warrior_Walk", true, new[]
         {
-            (0.00f, Ready.With("by", 1.28f, LFT, 22f, LFS, -4f, LBT, -20f, LBS, -4f, AFU, 12f, ABU, 12f)),
-            (0.42f, Ready.With("by", 1.28f, LFT, -20f, LFS, -4f, LBT, 22f, LBS, -4f, AFU, 26f, ABU, -12f)),
-            (0.84f, Ready.With("by", 1.28f, LFT, 22f, LFS, -4f, LBT, -20f, LBS, -4f, AFU, 12f, ABU, 12f)),
+            (0.0f, Ready.With(LFT, 20f, LBT, -20f)),
+            (0.4f, Ready.With(LFT, -20f, LBT, 20f)),
+            (0.8f, Ready.With(LFT, 20f, LBT, -20f)),
         });
 
-        // Attack: stiff, robotic beginner swings with no anticipation or weight shift.
+        var swordUp = Ready.With(AFU, 140f, AFF, 20f, AFH, 0f);
+        var swordDown = Ready.With(AFU, 45f, AFF, 10f, AFH, -15f);
         clips["Attack"] = MakeClip("Warrior_Attack", false, new[]
         {
-            // 1) stiff overhead chop (legs frozen)
             (0.00f, Ready),
-            (0.45f, Ready.With(AFU, 140f, AFF, 20f, AFH, 0f)),
-            (0.62f, Ready.With("bx", 0.08f, Torso, -6f, AFU, 45f, AFF, 10f, AFH, -15f)),
+            (0.45f, swordUp),
+            (0.62f, swordDown),
             (1.05f, Ready),
-            // 2) stiff windshield-wiper slash
-            (1.35f, Ready.With(AFU, -15f, AFF, 10f, AFH, -20f)),
-            (1.58f, Ready.With("bx", 0.10f, Torso, 4f, AFU, 120f, AFF, 20f, AFH, 5f)),
-            (1.98f, Ready),
-            // 3) elevator hop + stiff chop
-            (2.35f, Ready.With(AFU, 155f, AFF, 20f, AFH, 0f)),
-            (2.52f, Ready.With("by", 1.56f, AFU, 160f, AFF, 20f)),
-            (2.70f, Ready.With("bx", 0.18f, "by", 1.30f, Torso, -10f, AFU, 40f, AFF, 5f, AFH, -20f)),
-            (3.15f, Ready),
-            (3.75f, Ready),
+            (1.35f, swordUp),
+            (1.52f, swordDown),
+            (1.95f, Ready),
+            (2.25f, swordUp),
+            (2.42f, swordDown),
+            (2.85f, Ready),
+            (3.40f, Ready),
         }, new[]
         {
-            Event(0.48f, "OnTrail", 1), Event(0.62f, "OnSwordHit", 1), Event(0.78f, "OnTrail", 0),
-            Event(1.42f, "OnTrail", 1), Event(1.56f, "OnSwordHit", 1), Event(1.74f, "OnTrail", 0),
-            Event(2.54f, "OnTrail", 1), Event(2.68f, "OnSwordHit", 2), Event(2.86f, "OnTrail", 0),
+            Event(0.50f, "OnTrail", 1), Event(0.62f, "OnSwordHit", 1), Event(0.76f, "OnTrail", 0),
+            Event(1.40f, "OnTrail", 1), Event(1.52f, "OnSwordHit", 1), Event(1.66f, "OnTrail", 0),
+            Event(2.30f, "OnTrail", 1), Event(2.42f, "OnSwordHit", 2), Event(2.56f, "OnTrail", 0),
         });
 
-        // Victory: stiff elevator hop with arm stuck up.
-        var cheer = Ready.With(Torso, 0f, Head, 5f, AFU, 150f, AFF, 0f, AFH, 0f, ABU, 110f, ABF, 0f);
+        var cheer = Ready.With(AFU, 150f, AFF, 0f, AFH, 0f);
         clips["Victory"] = MakeClip("Warrior_Victory", true, new[]
         {
-            (0.00f, cheer),
-            (0.30f, cheer.With("by", 1.50f)),
-            (0.60f, cheer),
-            (1.20f, cheer),
+            (0.0f, cheer),
+            (0.6f, cheer.With(AFU, 160f)),
+            (1.2f, cheer),
         });
 
         AssetDatabase.SaveAssets();
@@ -232,7 +220,13 @@ public static class TowerAttackBuilder
         if (events != null) AnimationUtility.SetAnimationEvents(clip, events);
 
         string path2 = $"{AnimDir}/{name}.anim";
-        AssetDatabase.DeleteAsset(path2);
+        var existing = AssetDatabase.LoadAssetAtPath<AnimationClip>(path2);
+        if (existing)
+        {
+            EditorUtility.CopySerialized(clip, existing);
+            EditorUtility.SetDirty(existing);
+            return existing;
+        }
         AssetDatabase.CreateAsset(clip, path2);
         return clip;
     }
@@ -274,8 +268,6 @@ public static class TowerAttackBuilder
         return ac;
     }
 
-    // ------------------------------------------------------------------ scene
-
     static void BuildScene(AnimatorController controller)
     {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -293,9 +285,8 @@ public static class TowerAttackBuilder
         // Background
         var bg = Sprite("Background", null, LoadSprite($"{Art}/Environment/Background.png"), -100);
         bg.transform.position = new Vector3(0, 0, 5);
-        bg.transform.localScale = Vector3.one * 1.06f; // overscan so camera shake never shows an edge
+        bg.transform.localScale = Vector3.one * 1.06f;
 
-        // Ground for the debris to land on
         var ground = new GameObject("Ground");
         ground.transform.position = new Vector3(0, GroundY - 0.5f, 0);
         ground.AddComponent<BoxCollider2D>().size = new Vector2(60f, 1f);
@@ -452,7 +443,7 @@ public static class TowerAttackBuilder
         var aff = Part("Forearm", afu, "Forearm_R", new Vector2(0, -145 * u), 14);
         var afh = Part("Hand", aff, "Hand_R", new Vector2(0, -160 * u), 15);
         var sword = Part("Sword", afh, "Sword", new Vector2(0, -60 * u), 13);
-        sword.localRotation = Quaternion.Euler(0, 0, -46.6f); // blade along the hand's +X
+        sword.localRotation = Quaternion.Euler(0, 0, -46.6f);
         var trail = BuildTrail(sword, softMat);
 
         // Back arm
@@ -485,7 +476,7 @@ public static class TowerAttackBuilder
     {
         var tip = new GameObject("Tip").transform;
         tip.SetParent(sword, false);
-        tip.localPosition = new Vector3(0.55f, 0.58f, 0); // two thirds up the blade
+        tip.localPosition = new Vector3(0.55f, 0.58f, 0);
         var tr = tip.gameObject.AddComponent<TrailRenderer>();
         tr.time = 0.16f;
         tr.minVertexDistance = 0.03f;
@@ -499,8 +490,6 @@ public static class TowerAttackBuilder
         tr.emitting = false;
         return tr;
     }
-
-    // ------------------------------------------------------------------ particles
 
     static ParticleSystem NewPS(string name, Transform parent, Material mat, int sortingOrder)
     {
@@ -535,7 +524,7 @@ public static class TowerAttackBuilder
         m.startColor = Color.white;
         m.gravityModifier = 1.1f;
         var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 60; sh.radius = 0.08f;
-        sh.rotation = new Vector3(-25, -90, 0); // cone sprays upward & back toward the warrior
+        sh.rotation = new Vector3(-25, -90, 0);
         var col = ps.colorOverLifetime; col.enabled = true; col.color = Fade(Color.white, new Color(1, 0.62f, 0.12f));
         var r = ps.GetComponent<ParticleSystemRenderer>();
         r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = 0.05f; r.lengthScale = 2.0f;
@@ -578,8 +567,6 @@ public static class TowerAttackBuilder
         var col = ps.colorOverLifetime; col.enabled = true; col.color = Fade(Color.white, new Color(0.8f, 0.78f, 0.75f));
         return ps;
     }
-
-    // ------------------------------------------------------------------ helpers
 
     static Transform Node(string name, Transform parent, Vector2 localPos)
     {

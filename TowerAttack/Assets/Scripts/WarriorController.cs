@@ -2,12 +2,6 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Drives the cinematic: walk up to the tower, play the attack combo, celebrate.
-/// The limb motion itself lives in keyframed AnimationClips (Assets/Animations);
-/// this script only moves the character across the stage, flips Animator parameters,
-/// and receives the Animation Events placed on the Attack clip.
-/// </summary>
 [RequireComponent(typeof(Animator))]
 public class WarriorController : MonoBehaviour
 {
@@ -47,8 +41,6 @@ public class WarriorController : MonoBehaviour
         yield return new WaitForSeconds(pauseBeforeAttack);
         animator.SetTrigger(AttackId);
     }
-
-    // ---- Animation Events (keyed on Warrior_Attack.anim) ----
 
     public void OnSwordHit(int strength)
     {
